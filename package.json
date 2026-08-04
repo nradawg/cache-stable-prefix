@@ -1,15 +1,25 @@
 {
   "name": "cache-stable-prefix",
   "version": "0.1.0",
-  "description": "Keep the KV-cache prefix token-stable — the comparison is on tokens, not strings, because appending \"26\" after a cached \"20\" re-tokenises the seam and voids everything downstream.",
+  "description": "Keep the KV-cache prefix token-stable, and fail the build when a volatile field poisons it. The comparison is on tokens, not strings, because appending \"26\" after a cached \"20\" re-tokenises the seam and voids everything downstream.",
   "type": "module",
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
   "files": [
     "dist",
     "README.md",
     "LICENSE"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nradawg/cache-stable-prefix.git"
+  },
   "scripts": {
     "build": "tsc",
     "prepack": "npm run build",

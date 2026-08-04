@@ -644,4 +644,90 @@ describe('the report is something a build can act on', () => {
     expect(problem?.before?.length).toBeLessThanOrEqual(49);
     expect(problem?.before?.endsWith('…')).toBe(true);
   });
+
+  // A message that reads as assembled output gets skimmed, and the number
+  // sitting in the middle of it gets skimmed too. These pin the agreement
+  // for the counts that can legitimately be one.
+  it('agrees the verb with a single recomputed token at a seam', () => {
+    const message = checkCacheStability(seamBefore, seamAfter, options).problems[0]?.message ?? '';
+    expect(message).toContain('1 token is recomputed as it stands.');
+    expect(message).not.toContain('1 token are');
+  });
+
+  it('agrees the verb with several recomputed tokens at a seam', () => {
+    const before = [seg('body', 'As of 20'), seg('tail', ' and more text here', true)];
+    const after = [seg('body', 'As of 20'), seg('tail', '26 and more text here', true)];
+    const message = checkCacheStability(before, after, options).problems[0]?.message ?? '';
+    expect(message).toMatch(/[2-9]\d* tokens are recomputed as it stands\./);
+  });
+
+  it('agrees the verb when one drifting token is recomputed', () => {
+    // The drifting word is the final token, so exactly one is recomputed.
+    const before = [seg('a', 'Help.\n'), seg('b', 'alpha')];
+    const after = [seg('a', 'Help.\n'), seg('b', 'gamma')];
+    const report = checkCacheStability(before, after, options);
+    expect(report.prefix.tokensRecomputed).toBe(1);
+    const message = report.problems[0]?.message ?? '';
+    expect(message).toContain('1 token from position');
+    expect(message).toContain('onward is recomputed on every call');
+  });
+
+  it('agrees the verb when several drifting tokens are recomputed', () => {
+    const before = [seg('a', 'Help.\n'), seg('b', 'alpha beta gamma\n')];
+    const after = [seg('a', 'Help.\n'), seg('b', 'delta epsilon zeta\n')];
+    const message = checkCacheStability(before, after, options).problems[0]?.message ?? '';
+    expect(message).toMatch(/[2-9]\d* tokens from position \d+ onward are recomputed/);
+  });
+
+  it('agrees the verb and the noun for a single stranded token', () => {
+    const before = [seg('a', 'Help.\n'), seg('t', '1000\n', true), seg('tail', 'x')];
+    const after = [seg('a', 'Help.\n'), seg('t', '2000\n', true), seg('tail', 'x')];
+    const problem = checkCacheStability(before, after, options).problems[0];
+    expect(problem?.strandedTokens).toBe(1);
+    expect(problem?.message).toContain('1 token of content that is identical in both renders sits');
+    expect(problem?.message).toContain('in segment "tail"');
+  });
+
+  // The README shows this exact pair and quotes this exact message. A
+  // sample that has drifted from the code is worse than no sample.
+  it('produces the seam failure the README documents', () => {
+    const render = (year: string): Segment[] => [
+      seg('system', 'You are a support agent.\n'),
+      seg('policy', 'Refund policy last updated 20'),
+      seg('year', year, true),
+    ];
+    const report = checkCacheStability(render('25'), render('26'), options);
+    expect(report.ok).toBe(false);
+    expect(report.declaredSegments).toBe(2);
+    expect(report.prefix.stableSegments).toBe(1);
+    expect(report.prefix.totalTokens).toBe(20);
+    expect(report.prefix.tokensRecomputed).toBe(1);
+    const problem = report.problems[0];
+    expect(problem?.kind).toBe('seamBreak');
+    expect(problem?.segment).toBe('policy');
+    expect(problem?.message).toContain(
+      'Segment "policy" (index 1) is byte-identical in both renders, yet the token-stable ' +
+        'prefix ends at token 19, before the segment does: "2025" became "2026".',
+    );
+  });
+
+  it('is cured by the newline the README recommends', () => {
+    const render = (year: string): Segment[] => [
+      seg('system', 'You are a support agent.\n'),
+      seg('policy', 'Refund policy last updated 20\n'),
+      seg('year', year, true),
+    ];
+    const report = checkCacheStability(render('25'), render('26'), options);
+    expect(report.ok).toBe(true);
+    expect(report.problems).toHaveLength(0);
+    expect(report.prefix.stableSegments).toBe(2);
+  });
+
+  it('agrees the verb and the noun for several stranded segments', () => {
+    const before = [seg('a', 'Help.\n'), seg('t', '1000\n', true), seg('x', 'one '), seg('y', 'two')];
+    const after = [seg('a', 'Help.\n'), seg('t', '2000\n', true), seg('x', 'one '), seg('y', 'two')];
+    const problem = checkCacheStability(before, after, options).problems[0];
+    expect(problem?.message).toMatch(/[2-9]\d* tokens of content that is identical in both renders sit /);
+    expect(problem?.message).toContain('in segments "x", "y"');
+  });
 });

@@ -136,8 +136,9 @@ export function checkCacheStability(
         `render and ${JSON.stringify(excerpt(right.text))} in the second` +
         (shape === undefined ? '' : `, which looks like ${shape}`) +
         `. ${plural(prefix.tokensRecomputed, 'token')} from position ${prefix.stableTokens} ` +
-        'onward are recomputed on every call. Move the varying value into a segment declared ' +
-        'volatile at the end of the prompt, or hold it constant.',
+        `onward ${agree(prefix.tokensRecomputed, 'is', 'are')} recomputed on every call. Move ` +
+        'the varying value into a segment declared volatile at the end of the prompt, or hold ' +
+        'it constant.',
     });
   }
 
@@ -243,7 +244,8 @@ function seamMessage(
         'damage is on the other side of the seam. ') +
     `End the cached region on a character the tokenizer will not merge across — a newline or a ` +
     `delimiter — or move the varying text further from the boundary. ` +
-    `${plural(prefix.tokensRecomputed, 'token')} are recomputed as it stands.`
+    `${plural(prefix.tokensRecomputed, 'token')} ` +
+    `${agree(prefix.tokensRecomputed, 'is', 'are')} recomputed as it stands.`
   );
 }
 
@@ -295,7 +297,8 @@ function strandedProblem(
     message:
       `Segment ${JSON.stringify(volatileSegment?.id ?? String(volatileAt))} is declared volatile ` +
       `but is not last, and ${plural(strandedTokens, 'token')} of content that is identical in ` +
-      `both renders sit behind it, in ${run.length === 1 ? 'segment' : 'segments'} ${names}. ` +
+      `both renders ${agree(strandedTokens, 'sits', 'sit')} behind it, in ` +
+      `${agree(run.length, 'segment', 'segments')} ${names}. ` +
       'A KV cache is a prefix, so those tokens are recomputed on every call for no reason. ' +
       'Moving the volatile ' +
       'segment to the end of the prompt would keep them cached.',
@@ -328,6 +331,18 @@ function sharedShape(before: string, after: string): string | undefined {
 
 function plural(count: number, noun: string): string {
   return `${count} ${noun}${count === 1 ? '' : 's'}`;
+}
+
+/**
+ * Subject-verb agreement for the counts quoted in messages.
+ *
+ * "1 token are recomputed" is the tell that a message was assembled rather
+ * than written, and a reader who starts skimming the prose skims past the
+ * number in the middle of it. These messages are the entire output of the
+ * gate, so they have to read as sentences.
+ */
+function agree(count: number, singular: string, plural: string): string {
+  return count === 1 ? singular : plural;
 }
 
 function excerpt(text: string, limit = 48): string {
