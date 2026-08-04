@@ -1,0 +1,36 @@
+{
+  "name": "cache-stable-prefix",
+  "version": "0.1.0",
+  "description": "Keep the KV-cache prefix token-stable — the comparison is on tokens, not strings, because appending \"26\" after a cached \"20\" re-tokenises the seam and voids everything downstream.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "prepack": "npm run build",
+    "test": "vitest run"
+  },
+  "keywords": [
+    "kv-cache",
+    "prompt-caching",
+    "prefix",
+    "tokenizer",
+    "llm",
+    "prompt"
+  ],
+  "author": "Nick Raddon",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/node": "^26.1.2",
+    "typescript": "^5.5.0",
+    "vitest": "^2.0.0"
+  }
+}
