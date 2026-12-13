@@ -95,6 +95,23 @@ Two renders with different segment lists are refused, not compared. Different le
 
 Duplicate segment ids, empty ids, and a segment with no `text` are refused too, all before the tokenizer is touched: a malformed list should come back as "segment 3 has no text", not as whatever a caller's tokenizer does when handed the string `"undefined"`.
 
+## Feeding it a real Anthropic Messages request
+
+`anthropicRequestToSegments` turns a request body (`tools`, `system`, `messages`, with `cache_control` markers) into segments, so two real requests can be compared without rewriting them by hand:
+
+```ts
+import { anthropicRequestToSegments, assertCacheStability } from 'cache-stable-prefix';
+
+const a = anthropicRequestToSegments(requestOne).segments;
+const b = anthropicRequestToSegments(requestTwo).segments;
+assertCacheStability(a, b, { tokenize });
+// a failure names the block: "tools[0]", "system[1]", "messages[2].content[0]"
+```
+
+Everything up to and including the last block carrying `cache_control` is declared cacheable; everything after it is declared volatile. With no marker nothing is declared cacheable, unless you pass `whenNoBreakpoint: 'stable'`.
+
+These are assumptions, not provider facts: sections are rendered tools, system, messages (override with `order`); a non-text block is rendered as `JSON.stringify` in the key order given, so a reordered object shows up as drift; each segment ends in a newline (override with `separator`). The provider's real template is not modelled, nor are minimum cacheable lengths, lifetimes or prices. Both requests need the same number of blocks, as with any two segment lists.
+
 ## Known limitations
 
 **The seam is only found between the two renders you supply.** Volatility is observed, so a field that happens to be identical in both renders is invisible to this. Renders taken a millisecond apart will not catch a value that changes daily. Generate the pair with the varying inputs actually varied.
@@ -109,7 +126,7 @@ Duplicate segment ids, empty ids, and a segment with no `text` are refused too, 
 
 ```bash
 npm install
-npm test   # 76 tests: the re-tokenized seam, observed drift, stranded prefixes, tokenizer abuse
+npm test   # 86 tests: the re-tokenized seam, observed drift, stranded prefixes, tokenizer abuse, the Anthropic request adapter
 ```
 
 ## License
